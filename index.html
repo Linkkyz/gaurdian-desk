@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Health and Focus Detector</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      text-align: center;
+    }
+    video {
+      border: 2px solid #00aaff;
+      border-radius: 10px;
+      width: 480px;
+      height: 360px;
+      margin-top: 20px;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 1.2em;
+      color: #00ff88;
+    }
+  </style>
+</head>
+<body>
+  <h1>Student Health and Focus Detector</h1>
+  <video id="video" autoplay></video>
+  <div id="status">Loading camera...</div>
+
+  <script>
+    const video = document.getElementById("video");
+    const statusText = document.getElementById("status");
+
+    // Ask for camera access
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        video.srcObject = stream;
+        statusText.textContent = "Camera is active";
+      })
+      .catch(err => {
+        statusText.textContent = "Camera access denied";
+        console.error(err);
+      });
+
+    // Simple motion detection setup
+    let previousFrame;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    function detectMotion() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const currentFrame = context.getImageData(0, 0, canvas.width, canvas.height);
+
+      if (previousFrame) {
+        let motion = 0;
+        for (let i = 0; i < currentFrame.data.length; i += 4) {
+          motion += Math.abs(currentFrame.data[i] - previousFrame.data[i]);
+        }
+        const avgMotion = motion / currentFrame.data.length;
+
+        if (avgMotion > 5) {
+          statusText.textContent = "Active and healthy";
+          statusText.style.color = "#00ff88";
+        } else {
+          statusText.textContent = "Student looks tired";
+          statusText.style.color = "#ffaa00";
+        }
+      }
+
+      previousFrame = currentFrame;
+      requestAnimationFrame(detectMotion);
+    }
+
+    video.addEventListener("playing", detectMotion);
+  </script>
+</body>
+</html>
